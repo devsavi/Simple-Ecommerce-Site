@@ -1,0 +1,38 @@
+# React / Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build outputs
+/dist
+/build
+/.next
+/out
+
+# Caches
+.cache/
+.parcel-cache/
+.vite/
+
+# env files
+.env
+.env.*
+!.env.example
+.env.local
+
+# Logs
+*.log
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Test coverage
+coverage/
+
+# Misc
+*.tgz
+

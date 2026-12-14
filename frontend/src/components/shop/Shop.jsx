@@ -106,7 +106,7 @@ const Shop = ({ products, addToCart, navigate }) => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
               {filtered.map(p => (
                 <ProductCard 
-                  key={p.productId} 
+                  key={p.productId || p.id}
                   product={p} 
                   navigate={navigate} 
                   addToCart={addToCart} 

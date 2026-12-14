@@ -21,6 +21,7 @@ import TermsOfService from './components/common/TermsOfService';
 import FAQ from './components/common/FAQ';
 import Contact from './components/common/Contact';
 import { MOCK_USERS } from './data/mockData';
+import { SAMPLE_PRODUCTS } from './data/sampleProducts';
 import { generateId } from './utils/helpers';
 import { authService } from './services/authService';
 import { productService } from './services/productService';
@@ -69,7 +70,7 @@ function App() {
         image: item.productImageUrl || '',
         description: item.productDescription,
       }));
-      setCart(localCartItems);
+      setCart(prev => [...localCartItems, ...prev.filter(item => item.isSample)]);
     } catch (error) {
       console.error('Failed to fetch cart items:', error);
     }
@@ -80,9 +81,14 @@ function App() {
     setLoadingProducts(true);
     try {
       const response = await productService.getAllProducts();
-      setProducts(response);
+      const sampleNames = new Set(SAMPLE_PRODUCTS.map(product => product.name));
+      setProducts([
+        ...SAMPLE_PRODUCTS,
+        ...response.filter(product => !sampleNames.has(product.name)),
+      ]);
     } catch (error) {
       console.error('Failed to fetch products:', error);
+      setProducts(SAMPLE_PRODUCTS);
       showToast('Failed to load products', 'danger');
     } finally {
       setLoadingProducts(false);
@@ -108,6 +114,20 @@ function App() {
   };
 
   const addToCart = async (product, qty = 1) => {
+    const productId = product.productId || product.id;
+
+    if (product.isSample) {
+      setCart(prev => {
+        const existing = prev.find(item => (item.productId || item.id) === productId);
+        if (existing) {
+          return prev.map(item => (item.productId || item.id) === productId ? { ...item, qty: item.qty + qty } : item);
+        }
+        return [...prev, { ...product, qty }];
+      });
+      showToast(`Added ${product.name} to cart`);
+      return;
+    }
+
     // Check if user is authenticated
     if (!user) {
       showToast('Please login to add items to cart', 'danger');
@@ -116,7 +136,6 @@ function App() {
     }
 
     try {
-      const productId = product.productId || product.id;
       await cartService.addToCart(productId, qty);
       
       // Update local state for UI
@@ -323,7 +342,7 @@ function App() {
           <>
             <Navbar user={user} cart={cart} navigate={navigate} handleLogout={handleLogout} products={products} />
             <main className="animate-fade-in">
-              <Cart navigate={navigate} updateCart={setCart} />
+              <Cart navigate={navigate} updateCart={setCart} cart={cart} />
             </main>
             <Footer showToast={showToast} />
           </>
@@ -433,7 +452,7 @@ function App() {
           user?.role?.toUpperCase() === 'ADMIN' ? (
             <main className="animate-fade-in">
               <AdminDashboard 
-                products={products} 
+                products={products.filter(product => !product.isSample)}
                 orders={orders} 
                 usersList={usersList} 
                 addProduct={addProduct} 

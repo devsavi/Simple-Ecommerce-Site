@@ -9,7 +9,7 @@ const ProductCard = ({ product, navigate, addToCart }) => (
       onClick={() => { navigate(`/product/${product.productId || product.id}-${product.name.toLowerCase().replace(/\s+/g, '-')}`); }}
     >
       <img 
-        src={product.imageUrl || product.image} 
+        src={product.imageUrl || product.image || 'https://via.placeholder.com/400'}
         alt={product.name}
         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
       />

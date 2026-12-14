@@ -14,8 +14,14 @@ const OrderSummary = ({ cart, navigate, showToast, setCart }) => {
   const subtotal = directOrder ? directOrder.totalAmount : cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
   const shippingCost = subtotal < 1000 ? 25 : 0;
   const total = subtotal + shippingCost;
+  const hasSampleItems = items.some(item => item.isSample);
 
   const handlePlaceOrder = async () => {
+    if (hasSampleItems) {
+      showToast('Sample products are for preview only and cannot be ordered.', 'danger');
+      return;
+    }
+
     setLoading(true);
     try {
       let orderId;
@@ -70,7 +76,7 @@ const OrderSummary = ({ cart, navigate, showToast, setCart }) => {
               {items.map(item => (
                 <div key={item.productId || item.id} className="flex gap-4 p-4 border border-zinc-100 rounded-lg">
                   <img
-                    src={item.productImageUrl || item.image || '/placeholder-image.jpg'}
+                    src={item.productImageUrl || item.image || 'https://via.placeholder.com/400'}
                     alt={item.productName || item.name}
                     className="w-20 h-20 object-cover rounded-lg bg-zinc-100"
                   />
@@ -115,11 +121,16 @@ const OrderSummary = ({ cart, navigate, showToast, setCart }) => {
 
           <Button
             onClick={handlePlaceOrder}
-            disabled={loading}
+            disabled={loading || hasSampleItems}
             className="w-full py-4 text-lg"
           >
-            {loading ? 'Placing Order...' : 'Place Order'}
+            {loading ? 'Placing Order...' : hasSampleItems ? 'Samples Cannot Be Ordered' : 'Place Order'}
           </Button>
+          {hasSampleItems && (
+            <p className="text-center text-sm text-zinc-500">
+              Remove sample products from your cart to order database products.
+            </p>
+          )}
 
           <div className="text-center text-sm text-zinc-500">
             By placing your order, you agree to our Terms of Service and Privacy Policy

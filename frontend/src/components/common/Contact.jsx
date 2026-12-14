@@ -140,7 +140,7 @@ const Contact = ({ showToast }) => {
               />
 
               <div>
-                <label className="block text-sm font-medium text-zinc-700 mb-2">
+                <label className="block text-sm font-medium text-zinc-700 mb-1">
                   Message
                 </label>
                 <textarea
@@ -148,7 +148,7 @@ const Contact = ({ showToast }) => {
                   value={formData.message}
                   onChange={handleChange}
                   placeholder="Tell us how we can help you..."
-                  className="w-full px-4 py-3 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-zinc-900 focus:border-transparent resize-vertical min-h-[120px]"
+                  className="w-full px-4 py-3 border border-zinc-300 focus:outline-none focus:ring-1 focus:ring-zinc-900 focus:border-zinc-900 transition-colors bg-white/50 min-h-[120px] resize-y"
                   required
                 />
               </div>

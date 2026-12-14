@@ -84,7 +84,7 @@ const Navbar = ({ user, cart, navigate, handleLogout, products = [] }) => {
                   className="flex items-center gap-3 p-3 hover:bg-zinc-50 cursor-pointer border-b border-zinc-100 last:border-b-0 transition-colors"
                 >
                   <img
-                    src={product.imageUrl || product.image}
+                    src={product.imageUrl || product.image || 'https://via.placeholder.com/400'}
                     alt={product.name}
                     className="w-12 h-12 object-cover rounded-none bg-zinc-100 flex-shrink-0"
                   />

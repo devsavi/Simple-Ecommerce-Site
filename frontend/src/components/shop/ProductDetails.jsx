@@ -8,8 +8,10 @@ import { orderService } from '../../services/orderService';
 
 const ProductDetails = ({ products, addToCart, navigate }) => {
   const { id } = useParams();
-  const productId = id.split('-')[0];
-  const selectedProduct = products.find(p => String(p.productId || p.id) === productId);
+  const selectedProduct = products.find(product => {
+    const productId = String(product.productId || product.id);
+    return id === productId || id.startsWith(`${productId}-`);
+  });
   const [quantity, setQuantity] = useState(1);
   const [ordering, setOrdering] = useState(false);
 
@@ -40,7 +42,7 @@ const ProductDetails = ({ products, addToCart, navigate }) => {
       </button>
       <div className="grid md:grid-cols-2 gap-16 items-start">
         <div className="bg-zinc-50 aspect-square overflow-hidden">
-           <img src={selectedProduct.imageUrl || selectedProduct.image} alt={selectedProduct.name} className="w-full h-full object-cover" />
+           <img src={selectedProduct.imageUrl || selectedProduct.image || 'https://via.placeholder.com/400'} alt={selectedProduct.name} className="w-full h-full object-cover" />
         </div>
         <div className="space-y-8 sticky top-24">
           <div>
@@ -97,11 +99,14 @@ const ProductDetails = ({ products, addToCart, navigate }) => {
                 variant="outline" 
                 onClick={handleDirectOrder} 
                 className="flex-1 py-4 text-lg"
-                disabled={ordering}
+                disabled={ordering || selectedProduct.isSample}
               >
-                {ordering ? 'Ordering...' : 'Order Now'}
+                {ordering ? 'Ordering...' : selectedProduct.isSample ? 'Sample Only' : 'Order Now'}
               </Button>
             </div>
+            {selectedProduct.isSample && (
+              <p className="text-xs text-center text-zinc-400">Sample products can be added to your cart, but cannot be checked out.</p>
+            )}
             <p className="text-xs text-center text-zinc-400">Free shipping on orders over $1000. Returns within 30 days.</p>
           </div>
         </div>

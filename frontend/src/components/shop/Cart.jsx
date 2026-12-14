@@ -5,7 +5,7 @@ import { formatPrice } from '../../utils/helpers';
 import { cartService } from '../../services/cartService';
 import { authService } from '../../services/authService';
 
-const Cart = ({ navigate, updateCart }) => {
+const Cart = ({ navigate, updateCart, cart = [] }) => {
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showClearModal, setShowClearModal] = useState(false);
@@ -21,7 +21,7 @@ const Cart = ({ navigate, updateCart }) => {
       // Check if user is authenticated
       if (!authService.isAuthenticated()) {
         setCartItems([]);
-        if (updateCart) updateCart([]);
+        if (updateCart) updateCart(prev => prev.filter(item => item.isSample));
         return;
       }
       
@@ -39,23 +39,45 @@ const Cart = ({ navigate, updateCart }) => {
           image: item.productImageUrl || '',
           description: item.productDescription,
         }));
-        updateCart(globalCartItems);
+        updateCart(prev => [...globalCartItems, ...prev.filter(item => item.isSample)]);
       }
     } catch (error) {
       console.error('Failed to fetch cart items:', error);
       // If authentication fails, show empty cart
       if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
         setCartItems([]);
-        if (updateCart) updateCart([]);
+        if (updateCart) updateCart(prev => prev.filter(item => item.isSample));
       }
     } finally {
       setLoading(false);
     }
   };
 
+  const sampleCartItems = cart.filter(item => item.isSample).map(item => ({
+    cartItemId: item.productId || item.id,
+    productId: item.productId || item.id,
+    productName: item.name,
+    productPrice: item.price,
+    quantity: item.qty,
+    totalPrice: item.price * item.qty,
+    productImageUrl: item.imageUrl || item.image || '',
+    productDescription: item.description,
+    isSample: true,
+  }));
+  const displayedCartItems = [...cartItems, ...sampleCartItems];
+
   const updateQuantity = async (productId, newQuantity) => {
     if (newQuantity <= 0) {
       await removeItem(productId);
+      return;
+    }
+
+    if (sampleCartItems.some(item => item.productId === productId)) {
+      if (updateCart) {
+        updateCart(prev => prev.map(item =>
+          (item.productId || item.id) === productId ? { ...item, qty: newQuantity } : item
+        ));
+      }
       return;
     }
     
@@ -100,6 +122,13 @@ const Cart = ({ navigate, updateCart }) => {
   };
 
   const removeItem = async (productId) => {
+    if (sampleCartItems.some(item => item.productId === productId)) {
+      if (updateCart) {
+        updateCart(prev => prev.filter(item => (item.productId || item.id) !== productId));
+      }
+      return;
+    }
+
     // Check if user is authenticated
     if (!authService.isAuthenticated()) {
       return;
@@ -137,18 +166,18 @@ const Cart = ({ navigate, updateCart }) => {
   };
 
   const clearCart = async () => {
-    // Check if user is authenticated
-    if (!authService.isAuthenticated()) {
-      return;
-    }
-    
     // Optimistic update - clear cart locally first
     const previousItems = [...cartItems];
+    const previousSampleItems = cart.filter(item => item.isSample);
     setCartItems([]);
     
     // Update global cart state for navbar icon
     if (updateCart) {
       updateCart([]);
+    }
+
+    if (!authService.isAuthenticated()) {
+      return;
     }
     
     try {
@@ -160,15 +189,18 @@ const Cart = ({ navigate, updateCart }) => {
       setCartItems(previousItems);
       // Also revert global cart state
       if (updateCart) {
-        updateCart(previousItems.map(item => ({
-          id: item.cartItemId,
-          productId: item.productId,
-          name: item.productName,
-          price: item.productPrice,
-          qty: item.quantity,
-          image: item.productImageUrl || '',
-          description: item.productDescription,
-        })));
+        updateCart([
+          ...previousItems.map(item => ({
+            id: item.cartItemId,
+            productId: item.productId,
+            name: item.productName,
+            price: item.productPrice,
+            qty: item.quantity,
+            image: item.productImageUrl || '',
+            description: item.productDescription,
+          })),
+          ...previousSampleItems,
+        ]);
       }
     }
   };
@@ -186,9 +218,10 @@ const Cart = ({ navigate, updateCart }) => {
     setShowClearModal(false);
   };
   
-  const total = cartItems.reduce((acc, item) => acc + item.totalPrice, 0);
+  const total = displayedCartItems.reduce((acc, item) => acc + item.totalPrice, 0);
   const shippingCost = total < 1000 ? 25 : 0;
   const finalTotal = total + shippingCost;
+  const hasSampleItems = sampleCartItems.length > 0;
   
   return (
     <div className="max-w-4xl mx-auto px-6 py-12">
@@ -198,18 +231,18 @@ const Cart = ({ navigate, updateCart }) => {
         <div className="text-center py-20">
           <p className="text-zinc-500">Loading cart...</p>
         </div>
-      ) : cartItems.length === 0 ? (
+      ) : displayedCartItems.length === 0 ? (
         <div className="text-center py-20 bg-zinc-50">
           <ShoppingBag size={48} className="mx-auto text-zinc-300 mb-4" />
           <p className="text-zinc-500 mb-6">Your cart is currently empty.</p>
-          <Button onClick={() => navigate('/shop')}>Start Shopping</Button>
+          <Button onClick={() => navigate('/shop')} className="mx-auto">Start Shopping</Button>
         </div>
       ) : (
         <div className="grid md:grid-cols-3 gap-12">
           <div className="md:col-span-2 space-y-6">
-            {cartItems.map(item => (
+            {displayedCartItems.map(item => (
               <div key={item.cartItemId} className="flex gap-4 p-4 border border-zinc-100 items-center">
-                <img src={item.productImageUrl || '/placeholder-image.jpg'} className="w-20 h-20 object-cover bg-zinc-100" alt={item.productName} />
+                <img src={item.productImageUrl || 'https://via.placeholder.com/400'} className="w-20 h-20 object-cover bg-zinc-100" alt={item.productName} />
                 <div className="flex-1">
                   <h3 className="font-medium">{item.productName}</h3>
                   <p className="text-zinc-500 text-sm">{formatPrice(item.productPrice)}</p>
@@ -253,7 +286,18 @@ const Cart = ({ navigate, updateCart }) => {
             >
               Clear Cart
             </Button>
-            <Button className="w-full" onClick={() => navigate('/order-summary')}>Proceed to Checkout</Button>
+            <Button
+              className="w-full"
+              onClick={() => navigate('/order-summary')}
+              disabled={hasSampleItems}
+            >
+              {hasSampleItems ? 'Samples Cannot Be Checked Out' : 'Proceed to Checkout'}
+            </Button>
+            {hasSampleItems && (
+              <p className="text-sm text-zinc-500">
+                Sample products are for preview only and cannot be checked out. Remove them to order database products.
+              </p>
+            )}
           </div>
         </div>
       )}
